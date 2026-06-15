@@ -31,7 +31,7 @@ final class LibraryViewModel: ObservableObject {
         Task {
             do {
                 try await library.apply(selectedCursorSet)
-                message = "Applied \(selectedCursorSet.name)"
+                message = YumouseUIStrings.applied(selectedCursorSet.name)
             } catch {
                 message = error.localizedDescription
             }
@@ -70,7 +70,7 @@ final class LibraryViewModel: ObservableObject {
             try library.delete(selectedCursorSet)
             self.selectedCursorSet = nil
             reload()
-            message = "Deleted \(selectedCursorSet.name)"
+            message = YumouseUIStrings.deleted(selectedCursorSet.name)
         } catch {
             message = error.localizedDescription
         }
@@ -80,7 +80,7 @@ final class LibraryViewModel: ObservableObject {
         Task {
             do {
                 try await library.restoreDefaults()
-                message = "Restored default cursor"
+                message = "已恢复默认鼠标"
             } catch {
                 message = error.localizedDescription
             }
@@ -90,11 +90,11 @@ final class LibraryViewModel: ObservableObject {
     private func importMessage(for result: ImportResult) -> String {
         if let cursorSet = result.cursorSet, result.errors.isEmpty {
             if result.warnings.isEmpty {
-                return "Imported \(cursorSet.name)"
+                return YumouseUIStrings.imported(cursorSet.name)
             }
-            return "Imported \(cursorSet.name) with \(result.warnings.count) warning(s); parser support is partial"
+            return YumouseUIStrings.importedWithWarnings(cursorSet.name, warningCount: result.warnings.count)
         }
-        return "Import failed with \(result.errors.count) error(s)"
+        return YumouseUIStrings.importFailed(errorCount: result.errors.count)
     }
 }
 
@@ -117,42 +117,42 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $viewModel.selectedCursorSet) {
-                Section("Cursor Sets") {
+                Section(YumouseUIStrings.cursorSetsSection) {
                     ForEach(viewModel.cursorSets) { cursorSet in
                         Text(cursorSet.name)
                             .tag(Optional(cursorSet))
                     }
 
                     if viewModel.cursorSets.isEmpty {
-                        Text("No cursor sets imported yet")
+                        Text(YumouseUIStrings.emptyListMessage)
                             .foregroundStyle(.secondary)
                     }
                 }
             }
             .navigationTitle("Yumouse")
             .toolbar {
-                Button("Import") { showingImporter = true }
-                Button("Reload") { viewModel.reload() }
+                Button(YumouseUIStrings.importButton) { showingImporter = true }
+                Button(YumouseUIStrings.reloadButton) { viewModel.reload() }
             }
         } detail: {
             VStack(spacing: 16) {
                 if let cursorSet = viewModel.selectedCursorSet {
                     Text(cursorSet.name)
                         .font(.largeTitle)
-                    Text("\(cursorSet.cursors.count) cursor roles")
+                    Text(YumouseUIStrings.cursorRoleCount(cursorSet.cursors.count))
                         .foregroundStyle(.secondary)
                     HStack {
-                        Button("Apply") { viewModel.applySelected() }
-                        Button("Restore") { viewModel.restoreDefaults() }
-                        Button("Delete", role: .destructive) { showingDeleteConfirmation = true }
+                        Button(YumouseUIStrings.applyButton) { viewModel.applySelected() }
+                        Button(YumouseUIStrings.restoreButton) { viewModel.restoreDefaults() }
+                        Button(YumouseUIStrings.deleteButton, role: .destructive) { showingDeleteConfirmation = true }
                     }
                 } else {
                     Image(systemName: "cursorarrow.motionlines")
                         .font(.system(size: 64))
                         .foregroundStyle(.secondary)
-                    Text("Import a cursor set to begin")
+                    Text(YumouseUIStrings.emptyTitle)
                         .font(.title2)
-                    Text("Yumouse supports .cape, .cur, .ani, and Windows .inf cursor themes.")
+                    Text(YumouseUIStrings.emptySubtitle)
                         .foregroundStyle(.secondary)
                 }
 
@@ -174,11 +174,11 @@ struct ContentView: View {
                 viewModel.message = error.localizedDescription
             }
         }
-        .confirmationDialog("Delete cursor set?", isPresented: $showingDeleteConfirmation, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { viewModel.deleteSelected() }
-            Button("Cancel", role: .cancel) {}
+        .confirmationDialog(YumouseUIStrings.deleteConfirmationTitle, isPresented: $showingDeleteConfirmation, titleVisibility: .visible) {
+            Button(YumouseUIStrings.deleteButton, role: .destructive) { viewModel.deleteSelected() }
+            Button(YumouseUIStrings.cancelButton, role: .cancel) {}
         } message: {
-            Text("This removes the imported cursor set from Yumouse storage.")
+            Text(YumouseUIStrings.deleteConfirmationMessage)
         }
     }
 }

@@ -1,0 +1,39 @@
+public enum YumouseUIStrings {
+    public static let cursorSetsSection = "鼠标样式"
+    public static let emptyListMessage = "还没有导入鼠标样式"
+    public static let importButton = "导入"
+    public static let reloadButton = "刷新"
+    public static let applyButton = "应用"
+    public static let restoreButton = "恢复默认"
+    public static let deleteButton = "删除"
+    public static let cancelButton = "取消"
+    public static let emptyTitle = "导入一个鼠标样式开始使用"
+    public static let emptySubtitle = "Yumouse 支持 .cape、.cur、.ani 和 Windows .inf 鼠标主题。"
+    public static let deleteConfirmationTitle = "删除鼠标样式？"
+    public static let deleteConfirmationMessage = "这会从 Yumouse 存储中移除已导入的鼠标样式。"
+    public static let partialParserSuffix = "解析支持仍为部分实现"
+
+    public static func applied(_ name: String) -> String {
+        "已应用 \(name)"
+    }
+
+    public static func deleted(_ name: String) -> String {
+        "已删除 \(name)"
+    }
+
+    public static func imported(_ name: String) -> String {
+        "已导入 \(name)"
+    }
+
+    public static func importedWithWarnings(_ name: String, warningCount: Int) -> String {
+        "已导入 \(name)，有 \(warningCount) 个警告；\(partialParserSuffix)"
+    }
+
+    public static func importFailed(errorCount: Int) -> String {
+        "导入失败：\(errorCount) 个错误"
+    }
+
+    public static func cursorRoleCount(_ count: Int) -> String {
+        "\(count) 个鼠标角色"
+    }
+}
