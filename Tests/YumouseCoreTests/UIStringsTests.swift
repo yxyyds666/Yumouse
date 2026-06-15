@@ -11,6 +11,9 @@ final class UIStringsTests: XCTestCase {
         XCTAssertEqual(YumouseUIStrings.deleteButton, "删除")
         XCTAssertEqual(YumouseUIStrings.emptyTitle, "导入一个鼠标样式开始使用")
         XCTAssertEqual(YumouseUIStrings.deleteConfirmationTitle, "删除鼠标样式？")
+        XCTAssertEqual(YumouseUIStrings.convertWindowsButton, "转换 Windows 样式为 macOS")
+        XCTAssertEqual(YumouseUIStrings.heroSubtitle, "转换、导入并管理你的鼠标样式")
+        XCTAssertEqual(YumouseUIStrings.importedSectionTitle, "已导入的鼠标样式")
     }
 
     func testDynamicMessagesAreChinese() {

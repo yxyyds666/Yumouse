@@ -102,70 +102,37 @@ struct ContentView: View {
     @StateObject private var viewModel: LibraryViewModel
     @State private var showingImporter = false
     @State private var showingDeleteConfirmation = false
+    @State private var importMode: ImportMode = .general
 
-    private let importTypes: [UTType] = [
-        UTType(filenameExtension: "cape") ?? .data,
-        UTType(filenameExtension: "cur") ?? .data,
-        UTType(filenameExtension: "ani") ?? .data,
-        .folder
-    ]
+    private enum ImportMode {
+        case general
+        case windows
+
+        var allowedTypes: [UTType] {
+            switch self {
+            case .general:
+                [UTType(filenameExtension: "cape") ?? .data, UTType(filenameExtension: "cur") ?? .data, UTType(filenameExtension: "ani") ?? .data, .folder]
+            case .windows:
+                [UTType(filenameExtension: "cur") ?? .data, UTType(filenameExtension: "ani") ?? .data, .folder]
+            }
+        }
+    }
 
     init(library: YumouseLibrary) {
         _viewModel = StateObject(wrappedValue: LibraryViewModel(library: library))
     }
 
     var body: some View {
-        NavigationSplitView {
-            List(selection: $viewModel.selectedCursorSet) {
-                Section(YumouseUIStrings.cursorSetsSection) {
-                    ForEach(viewModel.cursorSets) { cursorSet in
-                        Text(cursorSet.name)
-                            .tag(Optional(cursorSet))
-                    }
-
-                    if viewModel.cursorSets.isEmpty {
-                        Text(YumouseUIStrings.emptyListMessage)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                heroCard
+                importedSection
             }
-            .navigationTitle("Yumouse")
-            .toolbar {
-                Button(YumouseUIStrings.importButton) { showingImporter = true }
-                Button(YumouseUIStrings.reloadButton) { viewModel.reload() }
-            }
-        } detail: {
-            VStack(spacing: 16) {
-                if let cursorSet = viewModel.selectedCursorSet {
-                    Text(cursorSet.name)
-                        .font(.largeTitle)
-                    Text(YumouseUIStrings.cursorRoleCount(cursorSet.cursors.count))
-                        .foregroundStyle(.secondary)
-                    HStack {
-                        Button(YumouseUIStrings.applyButton) { viewModel.applySelected() }
-                        Button(YumouseUIStrings.restoreButton) { viewModel.restoreDefaults() }
-                        Button(YumouseUIStrings.deleteButton, role: .destructive) { showingDeleteConfirmation = true }
-                    }
-                } else {
-                    Image(systemName: "cursorarrow.motionlines")
-                        .font(.system(size: 64))
-                        .foregroundStyle(.secondary)
-                    Text(YumouseUIStrings.emptyTitle)
-                        .font(.title2)
-                    Text(YumouseUIStrings.emptySubtitle)
-                        .foregroundStyle(.secondary)
-                }
-
-                if let message = viewModel.message {
-                    Text(message)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding()
+            .padding(28)
+            .frame(maxWidth: 980, alignment: .topLeading)
         }
-        .fileImporter(isPresented: $showingImporter, allowedContentTypes: importTypes, allowsMultipleSelection: false) { result in
+        .background(Color(nsColor: .windowBackgroundColor))
+        .fileImporter(isPresented: $showingImporter, allowedContentTypes: importMode.allowedTypes, allowsMultipleSelection: false) { result in
             switch result {
             case .success(let urls):
                 guard let url = urls.first else { return }
@@ -179,6 +146,124 @@ struct ContentView: View {
             Button(YumouseUIStrings.cancelButton, role: .cancel) {}
         } message: {
             Text(YumouseUIStrings.deleteConfirmationMessage)
+        }
+    }
+
+    private var heroCard: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Yumouse")
+                    .font(.system(size: 64, weight: .bold, design: .rounded))
+                    .tracking(-2)
+                Text(YumouseUIStrings.heroSubtitle)
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+            }
+
+            HStack(spacing: 14) {
+                Button(YumouseUIStrings.convertWindowsButton) {
+                    importMode = .windows
+                    showingImporter = true
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+
+                Button(YumouseUIStrings.importButton) {
+                    importMode = .general
+                    showingImporter = true
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+            }
+
+            if let message = viewModel.message {
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 220, alignment: .bottomLeading)
+        .padding(30)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .stroke(.quaternary, lineWidth: 1)
+        )
+    }
+
+    private var importedSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .lastTextBaseline) {
+                Text(YumouseUIStrings.importedSectionTitle)
+                    .font(.title2.bold())
+                Spacer()
+                Button(YumouseUIStrings.reloadButton) { viewModel.reload() }
+                    .buttonStyle(.borderless)
+                Text(YumouseUIStrings.importedCount(viewModel.cursorSets.count))
+                    .foregroundStyle(.secondary)
+            }
+
+            if viewModel.cursorSets.isEmpty {
+                emptyLibraryCard
+            } else {
+                LazyVStack(spacing: 12) {
+                    ForEach(viewModel.cursorSets) { cursorSet in
+                        cursorCard(cursorSet)
+                    }
+                }
+            }
+        }
+    }
+
+    private var emptyLibraryCard: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "cursorarrow.motionlines")
+                .font(.system(size: 42))
+                .foregroundStyle(.secondary)
+            Text(YumouseUIStrings.emptyTitle)
+                .font(.headline)
+            Text(YumouseUIStrings.emptySubtitle)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, minHeight: 170)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    private func cursorCard(_ cursorSet: CursorSet) -> some View {
+        HStack(spacing: 18) {
+            VStack(spacing: 10) {
+                Button(YumouseUIStrings.deleteButton, role: .destructive) {
+                    viewModel.selectedCursorSet = cursorSet
+                    showingDeleteConfirmation = true
+                }
+                .buttonStyle(.bordered)
+
+                Button(YumouseUIStrings.applyButton) {
+                    viewModel.selectedCursorSet = cursorSet
+                    viewModel.applySelected()
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .frame(width: 96)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(cursorSet.name)
+                    .font(.title3.bold())
+                Text(YumouseUIStrings.cursorRoleCount(cursorSet.cursors.count))
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer()
+        }
+        .padding(18)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(viewModel.selectedCursorSet?.id == cursorSet.id ? Color.blue.opacity(0.45) : Color.secondary.opacity(0.18), lineWidth: 1)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .onTapGesture {
+            viewModel.selectedCursorSet = cursorSet
         }
     }
 }
