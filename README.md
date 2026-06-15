@@ -1,34 +1,104 @@
 # Yumouse
 
-Yumouse 是一个计划中的 macOS 26+ 鼠标样式管理器，主要使用 Swift 和 SwiftUI 开发。
+Yumouse 是一个面向 macOS 26+ 的现代鼠标样式管理器，使用 Swift、SwiftUI 和最小化的 helper 层实现。
 
-Yumouse is a planned macOS 26+ cursor style manager written primarily in Swift and SwiftUI.
+Yumouse is a modern cursor style manager for macOS 26+, built with Swift, SwiftUI, and a small helper layer.
 
-本项目会现代化重写 Mousecape 中验证过的鼠标样式管理思路，同时使用新的应用架构、新的 Swift 数据模型和独立 Git 仓库。
+## 功能
 
-The project will modernize the cursor management ideas explored in Mousecape while using a new app architecture, a new Swift data model, and an independent Git repository.
+- 导入 Mousecape `.cape` 文件，并解码其中的 cursor frame。
+- 导入 Windows `.cur`、`.ani` 和 `.inf` 鼠标主题。
+- 将导入的鼠标样式保存到本地库。
+- 在主界面预览已导入的鼠标角色和图像。
+- 通过 helper 调用私有 CoreGraphics/CGS API 应用鼠标样式。
+- 通过 helper 恢复系统默认鼠标样式。
+- 使用中文 SwiftUI 界面。
 
-## 范围 / Scope
+## 当前状态
 
-- 仅支持 macOS 26+ / macOS 26+ only
-- SwiftUI 完整窗口应用 / SwiftUI full-window app
-- 使用 Swift Core 负责鼠标样式存储、导入、预览和管理 / Swift core for cursor set storage, import, preview, and management
-- 使用最小 helper 层调用私有 CoreGraphics/CGS 鼠标注册 API / Minimal helper layer for private CoreGraphics/CGS cursor registration
-- 兼容导入 Mousecape `.cape` 文件 / Import compatibility for Mousecape `.cape` files
-- 支持导入 Windows `.cur`、`.ani` 和 `.inf` 鼠标主题 / Import support for Windows `.cur`, `.ani`, and `.inf` cursor themes
+Yumouse 仍处于开发阶段。导入、存储、预览、打包和 CGS helper 管线已经接通，但 CGS 属于 macOS 私有 API，可能在不同系统版本中失效、崩溃或需要额外权限。
 
-## 许可说明 / License Notice
+请先在测试环境中使用，不建议直接用于生产或关键工作机器。
 
-Yumouse 可能会参考 Mousecape 的实现思路，尤其是系统鼠标样式替换机制。Mousecape 原始许可将再分发、使用和修改限制为个人及非商业用途。只要 Yumouse 添加了源自或高度参考 Mousecape 的实现，就会保留适当的版权和许可说明。
+## 系统要求
 
-Yumouse may reference implementation ideas from Mousecape, especially the system cursor replacement mechanism. Mousecape's original license restricts redistribution, use, and modification to personal and non-commercial purposes. Yumouse will retain appropriate copyright and license notices before any implementation derived from or closely based on Mousecape code is added.
+- macOS 26+
+- Swift 6.2+
+- Xcode / SwiftPM 可用环境
 
-## Phase 1 / 第一阶段
+## 构建和测试
 
-Phase 1 establishes the Swift package, SwiftUI app shell, Swift core model/storage layer, import facades, helper boundary, and a locally signed `.app` bundle.
+运行测试：
 
-第一阶段建立 Swift package、SwiftUI 应用壳、Swift Core 模型/存储层、导入 facade、helper 边界，以及本地签名的 `.app` 应用包。
+```bash
+swift test
+```
 
-Real CUR/ANI/INF decoding and private CGS cursor registration are implemented in follow-up phases.
+构建 release：
 
-真实 CUR/ANI/INF 解码和私有 CGS 鼠标注册会在后续阶段实现。
+```bash
+swift build -c release
+```
+
+打包开发版 app：
+
+```bash
+bash scripts/package-app.sh 0.3.0 3
+```
+
+打包后会生成类似下面的应用包：
+
+```text
+dist/Yumouse_0.3.0.app
+```
+
+每次打包应递增版本号和 build 号。
+
+## 使用说明
+
+1. 打开 `Yumouse_<version>.app`。
+2. 点击“导入”导入 `.cape`、`.cur`、`.ani` 或 Windows cursor theme 文件夹。
+3. 在已导入列表中查看预览。
+4. 点击“应用”尝试替换系统鼠标样式。
+5. 如需恢复，使用“恢复默认”。
+
+## 项目结构
+
+```text
+Sources/YumouseApp        SwiftUI app
+Sources/YumouseCore       数据模型、存储、导入器、helper payload
+Sources/YumouseHelper     命令行 helper，执行 apply/restore
+Sources/YumouseCGSBridge  Objective-C CGS 私有 API bridge
+Tests/YumouseCoreTests    单元测试
+scripts/package-app.sh    本地开发打包脚本
+```
+
+## 开源贡献
+
+欢迎贡献 issue、PR 和真实主题测试结果。尤其欢迎：
+
+- 测试不同来源的 `.cur`、`.ani`、`.inf` 和 `.cape` 文件。
+- 改进 Windows cursor role 到 macOS cursor role 的映射。
+- 改进 `.cape` 动画帧和多倍率表示的兼容性。
+- 优化 SwiftUI 预览和交互。
+- 验证 macOS 26+ 上 CGS apply/restore 的实际兼容性。
+- 补充文档、截图和使用指南。
+
+提交 PR 前请先运行：
+
+```bash
+swift test
+swift build -c release
+```
+
+## 许可证
+
+Yumouse 参考并继承 Mousecape 的实现思路和部分私有 API 调用边界，因此使用 Mousecape 原仓库许可证。该许可证允许源码和二进制形式的再分发、使用和修改，但要求仅限个人利益，不得用于商业目的或盈利。
+
+完整许可证见 [`LICENSE`](LICENSE)。
+
+## 致谢
+
+Yumouse 感谢 Mousecape 项目及其作者 Alex Zielenski 对 macOS cursor replacement 机制的探索。
+
+Mousecape: https://github.com/alexzielenski/Mousecape
