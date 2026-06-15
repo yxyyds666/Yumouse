@@ -31,7 +31,9 @@ final class LibraryViewModel: ObservableObject {
         Task {
             do {
                 try await library.apply(selectedCursorSet)
-                message = YumouseUIStrings.applied(selectedCursorSet.name)
+                message = selectedCursorSet.cursors[.arrow] == nil
+                    ? YumouseUIStrings.appliedWithoutArrow(selectedCursorSet.name)
+                    : YumouseUIStrings.applied(selectedCursorSet.name)
             } catch {
                 message = error.localizedDescription
             }

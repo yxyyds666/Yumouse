@@ -20,6 +20,7 @@ final class UIStringsTests: XCTestCase {
         XCTAssertEqual(YumouseUIStrings.applied("示例"), "已应用 示例")
         XCTAssertEqual(YumouseUIStrings.deleted("示例"), "已删除 示例")
         XCTAssertEqual(YumouseUIStrings.imported("示例"), "已导入 示例")
+        XCTAssertEqual(YumouseUIStrings.appliedWithoutArrow("示例"), "已应用 示例，但此样式不包含普通箭头；只有包含的鼠标角色会变化。")
         XCTAssertEqual(YumouseUIStrings.importFailed(errorCount: 2), "导入失败：2 个错误")
     }
 }

@@ -20,6 +20,10 @@ public enum YumouseUIStrings {
         "已应用 \(name)"
     }
 
+    public static func appliedWithoutArrow(_ name: String) -> String {
+        "已应用 \(name)，但此样式不包含普通箭头；只有包含的鼠标角色会变化。"
+    }
+
     public static func deleted(_ name: String) -> String {
         "已删除 \(name)"
     }
