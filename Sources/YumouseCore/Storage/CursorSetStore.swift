@@ -1,0 +1,63 @@
+import Foundation
+
+public struct CursorSetStore: Sendable {
+    public let rootDirectory: URL
+
+    public init(rootDirectory: URL = CursorSetStore.defaultRootDirectory()) {
+        self.rootDirectory = rootDirectory
+    }
+
+    public static func defaultRootDirectory() -> URL {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        return appSupport.appendingPathComponent("Yumouse", isDirectory: true)
+    }
+
+    public func save(_ cursorSet: CursorSet) throws {
+        let directory = directoryURL(for: cursorSet.id)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let data = try JSONEncoder.yumouse.encode(cursorSet)
+        try data.write(to: directory.appendingPathComponent("metadata.json"), options: .atomic)
+    }
+
+    public func load(id: UUID) throws -> CursorSet {
+        let url = directoryURL(for: id).appendingPathComponent("metadata.json")
+        let data = try Data(contentsOf: url)
+        return try JSONDecoder.yumouse.decode(CursorSet.self, from: data)
+    }
+
+    public func list() throws -> [CursorSet] {
+        let cursorSetsDirectory = rootDirectory.appendingPathComponent("CursorSets", isDirectory: true)
+        guard FileManager.default.fileExists(atPath: cursorSetsDirectory.path) else {
+            return []
+        }
+
+        let directories = try FileManager.default.contentsOfDirectory(
+            at: cursorSetsDirectory,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        )
+
+        let cursorSets = directories.compactMap { directory -> CursorSet? in
+            guard (try? directory.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else {
+                return nil
+            }
+            let metadata = directory.appendingPathComponent("metadata.json")
+            guard let data = try? Data(contentsOf: metadata) else { return nil }
+            return try? JSONDecoder.yumouse.decode(CursorSet.self, from: data)
+        }
+
+        return cursorSets.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    public func delete(id: UUID) throws {
+        let directory = directoryURL(for: id)
+        if FileManager.default.fileExists(atPath: directory.path) {
+            try FileManager.default.removeItem(at: directory)
+        }
+    }
+
+    private func directoryURL(for id: UUID) -> URL {
+        rootDirectory.appendingPathComponent("CursorSets", isDirectory: true)
+            .appendingPathComponent(id.uuidString, isDirectory: true)
+    }
+}

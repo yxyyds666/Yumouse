@@ -286,8 +286,8 @@ The first implementation phase is complete when:
 - app 能将 `.cape` 导入到 Yumouse 存储。 / The app can import a `.cape` file into Yumouse storage.
 - app 能导入类似 `守岸人` 的 Windows cursor theme folder。 / The app can import a Windows cursor theme folder such as `守岸人`.
 - app 能预览 cursor frames 和动画 timing。 / The app can preview cursor frames and animation timing.
-- app 至少能通过 helper 应用 Arrow cursor role。 / The app can apply at least the Arrow cursor role through the helper.
-- app 能恢复默认系统 cursor。 / The app can restore the default system cursor.
+- 第一阶段 packaged shell 必须调用真实 helper 边界且不伪造成功；真实 Arrow 应用在后续 CGS 阶段完成。 / The Phase 1 packaged shell must call the real helper boundary and must not fake success; real Arrow application is completed in the follow-up CGS phase.
+- 第一阶段 restore 必须调用真实 helper 边界且显示明确失败；真实系统默认 cursor 恢复在后续 CGS 阶段完成。 / Phase 1 restore must call the real helper boundary and show explicit failure; real default system cursor restoration is completed in the follow-up CGS phase.
 - app 重启后能持久化并重新读取 cursor sets。 / The app persists cursor sets and reloads them after restart.
 
 ## Open Implementation Notes / 实施说明
