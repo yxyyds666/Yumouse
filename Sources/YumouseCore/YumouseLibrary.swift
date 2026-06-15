@@ -38,7 +38,7 @@ public struct YumouseLibrary: Sendable {
 
     @discardableResult
     public func importWindowsCursorTheme(at url: URL) throws -> ImportResult {
-        let result = WindowsCursorImporter().importCursorTheme(at: url)
+        let result = WindowsCursorImporter().importCursorTheme(at: url, assetRootDirectory: store.cursorSetsDirectory)
         if let cursorSet = result.cursorSet, result.errors.isEmpty {
             try store.save(cursorSet)
         }

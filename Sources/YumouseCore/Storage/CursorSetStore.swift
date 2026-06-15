@@ -12,6 +12,10 @@ public struct CursorSetStore: Sendable {
         return appSupport.appendingPathComponent("Yumouse", isDirectory: true)
     }
 
+    public var cursorSetsDirectory: URL {
+        rootDirectory.appendingPathComponent("CursorSets", isDirectory: true)
+    }
+
     public func save(_ cursorSet: CursorSet) throws {
         let directory = directoryURL(for: cursorSet.id)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -26,7 +30,6 @@ public struct CursorSetStore: Sendable {
     }
 
     public func list() throws -> [CursorSet] {
-        let cursorSetsDirectory = rootDirectory.appendingPathComponent("CursorSets", isDirectory: true)
         guard FileManager.default.fileExists(atPath: cursorSetsDirectory.path) else {
             return []
         }
@@ -57,7 +60,6 @@ public struct CursorSetStore: Sendable {
     }
 
     private func directoryURL(for id: UUID) -> URL {
-        rootDirectory.appendingPathComponent("CursorSets", isDirectory: true)
-            .appendingPathComponent(id.uuidString, isDirectory: true)
+        cursorSetsDirectory.appendingPathComponent(id.uuidString, isDirectory: true)
     }
 }
