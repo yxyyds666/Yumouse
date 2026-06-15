@@ -59,6 +59,10 @@ public struct CursorSetStore: Sendable {
         }
     }
 
+    public func assetDirectory(for cursorSet: CursorSet) -> URL {
+        directoryURL(for: cursorSet.id)
+    }
+
     private func directoryURL(for id: UUID) -> URL {
         cursorSetsDirectory.appendingPathComponent(id.uuidString, isDirectory: true)
     }

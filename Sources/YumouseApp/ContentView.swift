@@ -87,6 +87,15 @@ final class LibraryViewModel: ObservableObject {
         }
     }
 
+    func previewItems(for cursorSet: CursorSet) -> [CursorPreviewItem] {
+        cursorSet.cursors.values
+            .sorted { $0.role.rawValue < $1.role.rawValue }
+            .compactMap { asset in
+                guard let frame = asset.frames.first else { return nil }
+                return CursorPreviewItem(role: asset.role, url: library.frameURL(for: cursorSet, frame: frame))
+            }
+    }
+
     private func importMessage(for result: ImportResult) -> String {
         if let cursorSet = result.cursorSet, result.errors.isEmpty {
             if result.warnings.isEmpty {
@@ -96,6 +105,13 @@ final class LibraryViewModel: ObservableObject {
         }
         return YumouseUIStrings.importFailed(errorCount: result.errors.count)
     }
+}
+
+struct CursorPreviewItem: Identifiable {
+    var role: SystemCursorRole
+    var url: URL
+
+    var id: SystemCursorRole { role }
 }
 
 struct ContentView: View {
@@ -251,6 +267,7 @@ struct ContentView: View {
                     .font(.title3.bold())
                 Text(YumouseUIStrings.cursorRoleCount(cursorSet.cursors.count))
                     .foregroundStyle(.secondary)
+                cursorPreviewStrip(for: cursorSet)
             }
 
             Spacer()
@@ -265,5 +282,34 @@ struct ContentView: View {
         .onTapGesture {
             viewModel.selectedCursorSet = cursorSet
         }
+    }
+
+    private func cursorPreviewStrip(for cursorSet: CursorSet) -> some View {
+        HStack(spacing: 10) {
+            ForEach(viewModel.previewItems(for: cursorSet).prefix(6)) { item in
+                VStack(spacing: 5) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Color(nsColor: .controlBackgroundColor))
+                        if let image = NSImage(contentsOf: item.url) {
+                            Image(nsImage: image)
+                                .resizable()
+                                .interpolation(.none)
+                                .scaledToFit()
+                                .padding(7)
+                        } else {
+                            Image(systemName: "cursorarrow")
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    .frame(width: 50, height: 50)
+                    Text(item.role.rawValue)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .padding(.top, 6)
     }
 }

@@ -27,9 +27,13 @@ public struct YumouseLibrary: Sendable {
         try store.delete(id: cursorSet.id)
     }
 
+    public func frameURL(for cursorSet: CursorSet, frame: CursorFrame) -> URL {
+        store.assetDirectory(for: cursorSet).appendingPathComponent(frame.imagePath)
+    }
+
     @discardableResult
     public func importCape(at url: URL) throws -> ImportResult {
-        let result = CapeImporter().importCape(at: url)
+        let result = CapeImporter().importCape(at: url, assetRootDirectory: store.cursorSetsDirectory)
         if let cursorSet = result.cursorSet, result.errors.isEmpty {
             try store.save(cursorSet)
         }
@@ -46,7 +50,7 @@ public struct YumouseLibrary: Sendable {
     }
 
     public func apply(_ cursorSet: CursorSet) async throws {
-        let payload = try HelperPayload(cursorSet: cursorSet)
+        let payload = try HelperPayload(cursorSet: cursorSet, assetDirectory: store.assetDirectory(for: cursorSet))
         try await helperClient.apply(payload)
     }
 

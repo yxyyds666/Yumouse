@@ -16,9 +16,11 @@ final class HelperClientTests: XCTestCase {
             ]
         )
 
-        let payload = try HelperPayload(cursorSet: cursorSet)
+        let root = URL(fileURLWithPath: "/tmp/YumousePayload")
+        let payload = try HelperPayload(cursorSet: cursorSet, assetDirectory: root)
 
         XCTAssertEqual(payload.cursorSetName, "Payload")
+        XCTAssertEqual(payload.assetDirectoryPath, root.path)
         XCTAssertEqual(payload.cursors.map(\.role), [.arrow])
     }
 

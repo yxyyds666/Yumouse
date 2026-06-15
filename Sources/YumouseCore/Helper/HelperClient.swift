@@ -2,15 +2,18 @@ import Foundation
 
 public struct HelperPayload: Codable, Equatable, Sendable {
     public var cursorSetName: String
+    public var assetDirectoryPath: String?
     public var cursors: [HelperCursorPayload]
 
-    public init(cursorSetName: String, cursors: [HelperCursorPayload]) {
+    public init(cursorSetName: String, assetDirectoryPath: String? = nil, cursors: [HelperCursorPayload]) {
         self.cursorSetName = cursorSetName
+        self.assetDirectoryPath = assetDirectoryPath
         self.cursors = cursors
     }
 
-    public init(cursorSet: CursorSet) throws {
+    public init(cursorSet: CursorSet, assetDirectory: URL? = nil) throws {
         self.cursorSetName = cursorSet.name
+        self.assetDirectoryPath = assetDirectory?.path
         self.cursors = cursorSet.cursors.values
             .sorted { $0.role.rawValue < $1.role.rawValue }
             .map { HelperCursorPayload(asset: $0) }

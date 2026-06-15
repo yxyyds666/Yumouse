@@ -14,7 +14,15 @@ let package = Package(
     targets: [
         .executableTarget(name: "YumouseApp", dependencies: ["YumouseCore"]),
         .target(name: "YumouseCore", dependencies: []),
-        .executableTarget(name: "YumouseHelper", dependencies: ["YumouseCore"]),
+        .target(name: "YumouseCGSBridge", publicHeadersPath: "include"),
+        .executableTarget(
+            name: "YumouseHelper",
+            dependencies: ["YumouseCore", "YumouseCGSBridge"],
+            linkerSettings: [
+                .linkedFramework("AppKit"),
+                .linkedFramework("ApplicationServices")
+            ]
+        ),
         .testTarget(name: "YumouseCoreTests", dependencies: ["YumouseCore"])
     ]
 )
