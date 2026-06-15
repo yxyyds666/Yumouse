@@ -4,7 +4,9 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIGURATION="release"
 APP_NAME="Yumouse"
-APP_DIR="$ROOT_DIR/dist/$APP_NAME.app"
+VERSION="${1:-0.1.0}"
+BUILD="${2:-1}"
+APP_DIR="$ROOT_DIR/dist/${APP_NAME}_$VERSION.app"
 EXECUTABLE="$ROOT_DIR/.build/$CONFIGURATION/YumouseApp"
 HELPER="$ROOT_DIR/.build/$CONFIGURATION/YumouseHelper"
 
@@ -34,9 +36,9 @@ cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.1.0</string>
+    <string>$VERSION</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>$BUILD</string>
     <key>LSMinimumSystemVersion</key>
     <string>26.0</string>
     <key>NSHighResolutionCapable</key>
