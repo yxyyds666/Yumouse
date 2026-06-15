@@ -11,12 +11,14 @@ extern CGError CGSRegisterCursorWithImages(
     char *cursorName,
     bool setGlobally,
     bool instantly,
+    NSUInteger frameCount,
+    CFArrayRef imageArray,
     CGSize cursorSize,
     CGPoint hotspot,
-    NSUInteger frameCount,
+    int *seed,
+    CGRect bounds,
     CGFloat frameDuration,
-    CFArrayRef imageArray,
-    int *seed
+    NSInteger repeatCount
 );
 extern CGError CoreCursorUnregisterAll(CGSConnectionID cid);
 extern CGError CoreCursorSet(CGSConnectionID cid, CGSCursorID cursorID);
@@ -67,12 +69,14 @@ static int YumouseRegisterCursor(NSString *identifier, CGSize size, CGPoint hots
         (char *)identifier.UTF8String,
         true,
         true,
+        frameCount,
+        images,
         size,
         hotspot,
-        frameCount,
+        &seed,
+        CGRectMake(hotspot.x, hotspot.y, size.width, size.height),
         frameDuration,
-        images,
-        &seed
+        0
     );
     return (int)error;
 }
@@ -125,12 +129,14 @@ int YumouseCGSApplyCursor(
         (char *)identifier,
         true,
         true,
+        (NSUInteger)frameCount,
+        images,
         CGSizeMake(width, height),
         CGPointMake(hotspotX, hotspotY),
-        (NSUInteger)frameCount,
+        &seed,
+        CGRectMake(hotspotX, hotspotY, width, height),
         (CGFloat)frameDuration,
-        images,
-        &seed
+        0
     );
     return (int)error;
 }
