@@ -39,6 +39,7 @@ public struct HelperCursorPayload: Codable, Equatable, Sendable {
 }
 
 public protocol HelperClient: Sendable {
+    func applyXMS(at url: URL) async throws
     func applyCape(at url: URL) async throws
     func apply(_ payload: HelperPayload) async throws
     func restoreDefaults() async throws
@@ -67,6 +68,10 @@ public struct ProcessHelperClient: HelperClient {
 
     public func applyCape(at url: URL) async throws {
         try run(command: "apply-cape", arguments: [url.path])
+    }
+
+    public func applyXMS(at url: URL) async throws {
+        try run(command: "apply-xms", arguments: [url.path])
     }
 
     public func apply(_ payload: HelperPayload) async throws {
@@ -109,6 +114,7 @@ public struct ProcessHelperClient: HelperClient {
 
 public actor MockHelperClient: HelperClient {
     public enum Event: Equatable, Sendable {
+        case applyXMS(String)
         case applyCape(String)
         case apply(String)
         case restore
@@ -117,6 +123,10 @@ public actor MockHelperClient: HelperClient {
     public private(set) var events: [Event] = []
 
     public init() {}
+
+    public func applyXMS(at url: URL) async throws {
+        events.append(.applyXMS(url.path))
+    }
 
     public func applyCape(at url: URL) async throws {
         events.append(.applyCape(url.path))
