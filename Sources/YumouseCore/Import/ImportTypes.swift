@@ -3,6 +3,7 @@ import Foundation
 public struct ImportResult: Equatable, Sendable {
     public var cursorSet: CursorSet?
     public var capeDocument: CapeDocument?
+    public var xmsDocument: XMSDocument?
     public var warnings: [ImportWarning]
     public var errors: [ImportError]
 
@@ -10,9 +11,10 @@ public struct ImportResult: Equatable, Sendable {
         cursorSet != nil && errors.isEmpty
     }
 
-    public init(cursorSet: CursorSet?, capeDocument: CapeDocument? = nil, warnings: [ImportWarning] = [], errors: [ImportError] = []) {
+    public init(cursorSet: CursorSet?, capeDocument: CapeDocument? = nil, xmsDocument: XMSDocument? = nil, warnings: [ImportWarning] = [], errors: [ImportError] = []) {
         self.cursorSet = cursorSet
         self.capeDocument = capeDocument
+        self.xmsDocument = xmsDocument
         self.warnings = warnings
         self.errors = errors
     }

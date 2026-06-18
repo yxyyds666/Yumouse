@@ -80,6 +80,7 @@ public struct WindowsCursorImporter: Sendable {
             let id = UUID()
             let assetBase = assetRoot?.appendingPathComponent(id.uuidString, isDirectory: true)
             let role = self.role(for: url)
+            let windowsRole = url.deletingPathExtension().lastPathComponent
             let (asset, warnings) = try cursorAsset(frames: frames, role: role, assetRoot: assetBase)
             let cursorSet = CursorSet(
                 id: id,
@@ -87,7 +88,8 @@ public struct WindowsCursorImporter: Sendable {
                 source: .singleCursor(originalPath: url.path),
                 cursors: [role: asset]
             )
-            return ImportResult(cursorSet: cursorSet, warnings: warnings)
+            let xms = XMSDocumentBuilder.document(name: windowsRole, entries: [(windowsRole: windowsRole, frames: frames)])
+            return ImportResult(cursorSet: cursorSet, xmsDocument: xms, warnings: warnings)
         } catch let error as ImportError {
             return ImportResult(cursorSet: nil, errors: [error])
         } catch {
@@ -102,6 +104,7 @@ public struct WindowsCursorImporter: Sendable {
             let id = UUID()
             let assetBase = assetRoot?.appendingPathComponent(id.uuidString, isDirectory: true)
             let role = self.role(for: url)
+            let windowsRole = url.deletingPathExtension().lastPathComponent
             let (asset, warnings) = try cursorAsset(frames: frames, role: role, assetRoot: assetBase)
             let cursorSet = CursorSet(
                 id: id,
@@ -109,7 +112,8 @@ public struct WindowsCursorImporter: Sendable {
                 source: .singleCursor(originalPath: url.path),
                 cursors: [role: asset]
             )
-            return ImportResult(cursorSet: cursorSet, warnings: warnings)
+            let xms = XMSDocumentBuilder.document(name: windowsRole, entries: [(windowsRole: windowsRole, frames: frames)])
+            return ImportResult(cursorSet: cursorSet, xmsDocument: xms, warnings: warnings)
         } catch let error as ImportError {
             return ImportResult(cursorSet: nil, errors: [error])
         } catch {
@@ -184,7 +188,8 @@ public struct WindowsCursorImporter: Sendable {
                 cursors: cursors
             )
             let capeDocument = CapeDocumentBuilder.document(name: url.lastPathComponent, entries: capeEntries)
-            return ImportResult(cursorSet: cursorSet, capeDocument: capeDocument, warnings: warnings)
+            let xmsDocument = XMSDocumentBuilder.document(name: url.lastPathComponent, entries: capeEntries)
+            return ImportResult(cursorSet: cursorSet, capeDocument: capeDocument, xmsDocument: xmsDocument, warnings: warnings)
         } catch {
             return ImportResult(cursorSet: nil, errors: [.invalidWindowsCursor(error.localizedDescription)])
         }

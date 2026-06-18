@@ -36,7 +36,8 @@ public struct CapeImporter: Sendable {
         do {
             let decoded = try decodeCursors(from: dictionary, assetBase: assetBase)
             let cursorSet = CursorSet(id: id, name: name, author: author, source: .cape(originalPath: url.path), cursors: decoded.cursors, capePath: "cape.plist")
-            return ImportResult(cursorSet: cursorSet, capeDocument: capeDocument, warnings: decoded.warnings)
+            let xmsDocument = try? XMSCapeBridge.xmsDocument(from: capeDocument)
+            return ImportResult(cursorSet: cursorSet, capeDocument: capeDocument, xmsDocument: xmsDocument, warnings: decoded.warnings)
         } catch let error as ImportError {
             return ImportResult(cursorSet: nil, errors: [error])
         } catch {
