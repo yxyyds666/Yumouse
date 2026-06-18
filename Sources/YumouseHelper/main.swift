@@ -125,13 +125,41 @@ private func apply(_ document: XMSDocument) throws {
     fputs("[helper] apply done\n", stderr)
 }
 
-/// Identifiers to register a cursor's image under. For Arrow/IBeam this expands
-/// to the system's matching cursor-name slots via the CGS bridge.
+/// Identifiers to register a cursor's image under.
+///
+/// Two kinds of fan-out are needed on macOS 26 because the slot a theme/cape
+/// defines is not always the slot the system actually displays:
+/// - Arrow/IBeam: dynamic name-based aliases via the CGS bridge.
+/// - Resize cursors: a cape's "Resize" family (e.g. cursor.23 N-S) must also
+///   cover the "Window" family the OS shows on window edges (e.g. cursor.32).
 private func aliases(for identifier: String) -> [String] {
-    guard let unmanaged = YumouseCGSCursorAliasesForIdentifier(identifier) else { return [identifier] }
-    let array = unmanaged.takeRetainedValue() as NSArray
-    let strings = array.compactMap { $0 as? String }
-    return strings.isEmpty ? [identifier] : strings
+    var result: [String]
+    if let unmanaged = YumouseCGSCursorAliasesForIdentifier(identifier) {
+        let array = unmanaged.takeRetainedValue() as NSArray
+        let strings = array.compactMap { $0 as? String }
+        result = strings.isEmpty ? [identifier] : strings
+    } else {
+        result = [identifier]
+    }
+    for sibling in resizeSiblings(for: identifier) where !result.contains(sibling) {
+        result.append(sibling)
+    }
+    return result
+}
+
+/// Cape "Resize" identifiers mapped to the additional "Window" slots macOS 26
+/// reads when resizing window edges. cursor.19=Resize W-E -> 28=Window E-W,
+/// cursor.23=Resize N-S -> 32=Window N-S. (Verified on macOS 26.)
+///
+/// This is a function, not a top-level `let`: main.swift is a script, and a
+/// top-level global referenced from a function that runs during the early
+/// top-level do/catch would be read before its initializer executes (crash).
+private func resizeSiblings(for identifier: String) -> [String] {
+    switch identifier {
+    case "com.apple.cursor.19": ["com.apple.cursor.28"]
+    case "com.apple.cursor.23": ["com.apple.cursor.32"]
+    default: []
+    }
 }
 
 /// Builds one stacked CGImage per scale, ordered smallest scale first, with
