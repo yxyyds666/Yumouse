@@ -30,3 +30,6 @@ jsconfig.json
 *.dSYM
 *.dSYM.zip
 dist/
+
+# Local Mousecape source reference (not part of project)
+.tmp-mousecape/

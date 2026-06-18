@@ -16,9 +16,12 @@ public struct CursorSetStore: Sendable {
         rootDirectory.appendingPathComponent("CursorSets", isDirectory: true)
     }
 
-    public func save(_ cursorSet: CursorSet) throws {
+    public func save(_ cursorSet: CursorSet, capeDocument: CapeDocument? = nil) throws {
         let directory = directoryURL(for: cursorSet.id)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        if let capeDocument {
+            try capeDocument.propertyListData().write(to: directory.appendingPathComponent(cursorSet.capePath ?? "cape.plist"), options: .atomic)
+        }
         let data = try JSONEncoder.yumouse.encode(cursorSet)
         try data.write(to: directory.appendingPathComponent("metadata.json"), options: .atomic)
     }
@@ -61,6 +64,11 @@ public struct CursorSetStore: Sendable {
 
     public func assetDirectory(for cursorSet: CursorSet) -> URL {
         directoryURL(for: cursorSet.id)
+    }
+
+    public func capeURL(for cursorSet: CursorSet) -> URL? {
+        guard let capePath = cursorSet.capePath else { return nil }
+        return directoryURL(for: cursorSet.id).appendingPathComponent(capePath)
     }
 
     private func directoryURL(for id: UUID) -> URL {

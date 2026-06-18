@@ -82,10 +82,19 @@ final class LibraryViewModel: ObservableObject {
         Task {
             do {
                 try await library.restoreDefaults()
-                message = "已恢复默认鼠标"
+                message = YumouseUIStrings.restoredDefaults
             } catch {
                 message = error.localizedDescription
             }
+        }
+    }
+
+    func export(_ cursorSet: CursorSet, to url: URL) {
+        do {
+            try library.exportCape(cursorSet, to: url)
+            message = YumouseUIStrings.exported(cursorSet.name)
+        } catch {
+            message = error.localizedDescription
         }
     }
 
@@ -140,6 +149,16 @@ struct ContentView: View {
         _viewModel = StateObject(wrappedValue: LibraryViewModel(library: library))
     }
 
+    private func exportCursorSet(_ cursorSet: CursorSet) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(cursorSet.name).cape"
+        panel.allowedContentTypes = [.data]
+        panel.begin { response in
+            guard response == .OK, let url = panel.url else { return }
+            viewModel.export(cursorSet, to: url)
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
@@ -189,6 +208,12 @@ struct ContentView: View {
                 Button(YumouseUIStrings.importButton) {
                     importMode = .general
                     showingImporter = true
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+
+                Button(YumouseUIStrings.restoreButton) {
+                    viewModel.restoreDefaults()
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
@@ -261,6 +286,11 @@ struct ContentView: View {
                     viewModel.applySelected()
                 }
                 .buttonStyle(.borderedProminent)
+
+                Button(YumouseUIStrings.exportButton) {
+                    exportCursorSet(cursorSet)
+                }
+                .buttonStyle(.bordered)
             }
             .frame(width: 96)
 

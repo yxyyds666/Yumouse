@@ -6,8 +6,10 @@ public enum YumouseUIStrings {
     public static let reloadButton = "刷新"
     public static let applyButton = "应用"
     public static let restoreButton = "恢复默认"
+    public static let exportButton = "导出"
     public static let deleteButton = "删除"
     public static let cancelButton = "取消"
+    public static let restoredDefaults = "已恢复默认鼠标"
     public static let emptyTitle = "导入一个鼠标样式开始使用"
     public static let emptySubtitle = "Yumouse 支持 .cape、.cur、.ani 和 Windows .inf 鼠标主题。"
     public static let heroSubtitle = "转换、导入并管理你的鼠标样式"
@@ -46,5 +48,9 @@ public enum YumouseUIStrings {
 
     public static func importedCount(_ count: Int) -> String {
         "\(count) 个样式"
+    }
+
+    public static func exported(_ name: String) -> String {
+        "已导出 \(name)"
     }
 }

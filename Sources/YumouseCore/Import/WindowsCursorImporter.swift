@@ -28,6 +28,32 @@ public struct WindowsCursorImporter: Sendable {
         return WindowsCursorRoleMapper.systemRole(forWindowsRole: name) ?? .arrow
     }
 
+    private func priority(forWindowsRole roleName: String, systemRole: SystemCursorRole) -> Int {
+        let normalized = roleName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let orderedRoles: [String]
+        switch systemRole {
+        case .arrow:
+            orderedRoles = ["arrow", "normal", "normal select", "uparrow", "alternate"]
+        case .pointingHand:
+            orderedRoles = ["hand", "link", "link select", "help", "handwriting", "person", "pin"]
+        case .busy:
+            orderedRoles = ["wait", "busy", "appstarting", "working", "working in background", "no", "unavailable"]
+        case .crosshair:
+            orderedRoles = ["crosshair", "precision", "precision select", "precisionhair"]
+        case .iBeam:
+            orderedRoles = ["ibeam", "text", "text select"]
+        case .openHand:
+            orderedRoles = ["sizeall", "move"]
+        case .closedHand:
+            orderedRoles = []
+        case .resizeLeftRight:
+            orderedRoles = ["sizewe", "horizontal", "horizontal resize", "sizenwse", "diagonal1", "sizenesw", "diagonal2"]
+        case .resizeUpDown:
+            orderedRoles = ["sizens", "vertical", "vertical resize"]
+        }
+        return orderedRoles.firstIndex(of: normalized) ?? Int.max
+    }
+
     private func cursorAsset(frames: [ParsedCursorFrame], role: SystemCursorRole, assetRoot: URL?) throws -> (CursorAsset, [ImportWarning]) {
         let warnings: [ImportWarning] = []
         let framesDirectory = assetRoot?.appendingPathComponent("frames", isDirectory: true)
@@ -99,28 +125,35 @@ public struct WindowsCursorImporter: Sendable {
             let infURLs = contents.filter { $0.pathExtension.lowercased() == "inf" }
 
             var roleMapping: [String: String] = [:]
-            if let infURL = infURLs.first {
+            for infURL in infURLs {
                 do {
-                    roleMapping = try InfCursorThemeParser.cursorRoleToFilenameMap(infURL: infURL)
+                    let mapping = try InfCursorThemeParser.cursorRoleToFilenameMap(infURL: infURL)
+                    if mapping.count > roleMapping.count {
+                        roleMapping = mapping
+                    }
                 } catch {
-                    // Fall through to filename-based scan
+                    // Fall through to filename-based scan if no INF is usable.
                 }
             }
 
-            if roleMapping.isEmpty {
-                let cursorFiles = contents.filter { ["cur", "ani"].contains($0.pathExtension.lowercased()) }
-                for fileURL in cursorFiles {
-                    let name = fileURL.deletingPathExtension().lastPathComponent
-                    if WindowsCursorRoleMapper.systemRole(forWindowsRole: name) != nil {
-                        roleMapping[name.lowercased()] = fileURL.lastPathComponent
-                    }
+            let cursorFiles = contents.filter { ["cur", "ani"].contains($0.pathExtension.lowercased()) }
+            for fileURL in cursorFiles {
+                let name = fileURL.deletingPathExtension().lastPathComponent
+                guard WindowsCursorRoleMapper.systemRole(forWindowsRole: name) != nil else { continue }
+                if roleMapping[name.lowercased()] == nil {
+                    roleMapping[name.lowercased()] = fileURL.lastPathComponent
                 }
             }
 
             var cursors: [SystemCursorRole: CursorAsset] = [:]
+            var selectedWindowsRoles: [SystemCursorRole: String] = [:]
+            var capeEntries: [(windowsRole: String, frames: [ParsedCursorFrame])] = []
             var warnings: [ImportWarning] = []
             for (roleName, filename) in roleMapping {
                 guard let role = WindowsCursorRoleMapper.systemRole(forWindowsRole: roleName) else { continue }
+                if let existingRoleName = selectedWindowsRoles[role], priority(forWindowsRole: roleName, systemRole: role) >= priority(forWindowsRole: existingRoleName, systemRole: role) {
+                    continue
+                }
                 let fileURL = url.appendingPathComponent(filename)
                 guard FileManager.default.fileExists(atPath: fileURL.path) else {
                     warnings.append(.skippedRole("\(roleName): file '\(filename)' not found"))
@@ -134,8 +167,10 @@ public struct WindowsCursorImporter: Sendable {
                     } else {
                         frames = try CurParser.frames(from: data)
                     }
+                    capeEntries.append((windowsRole: roleName, frames: frames))
                     let (asset, assetWarnings) = try cursorAsset(frames: frames, role: role, assetRoot: assetBase)
                     cursors[role] = asset
+                    selectedWindowsRoles[role] = roleName
                     warnings.append(contentsOf: assetWarnings)
                 } catch {
                     warnings.append(.skippedRole("\(roleName): \(error.localizedDescription)"))
@@ -148,7 +183,8 @@ public struct WindowsCursorImporter: Sendable {
                 source: .windowsTheme(originalPath: url.path),
                 cursors: cursors
             )
-            return ImportResult(cursorSet: cursorSet, warnings: warnings)
+            let capeDocument = CapeDocumentBuilder.document(name: url.lastPathComponent, entries: capeEntries)
+            return ImportResult(cursorSet: cursorSet, capeDocument: capeDocument, warnings: warnings)
         } catch {
             return ImportResult(cursorSet: nil, errors: [.invalidWindowsCursor(error.localizedDescription)])
         }

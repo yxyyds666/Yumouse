@@ -8,6 +8,7 @@ final class UIStringsTests: XCTestCase {
         XCTAssertEqual(YumouseUIStrings.reloadButton, "刷新")
         XCTAssertEqual(YumouseUIStrings.applyButton, "应用")
         XCTAssertEqual(YumouseUIStrings.restoreButton, "恢复默认")
+        XCTAssertEqual(YumouseUIStrings.restoredDefaults, "已恢复默认鼠标")
         XCTAssertEqual(YumouseUIStrings.deleteButton, "删除")
         XCTAssertEqual(YumouseUIStrings.emptyTitle, "导入一个鼠标样式开始使用")
         XCTAssertEqual(YumouseUIStrings.deleteConfirmationTitle, "删除鼠标样式？")

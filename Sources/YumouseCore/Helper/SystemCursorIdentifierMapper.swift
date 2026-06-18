@@ -4,7 +4,7 @@ public enum SystemCursorIdentifierMapper {
     public static func identifiers(for role: SystemCursorRole) -> [String] {
         switch role {
         case .arrow:
-            ["com.apple.coregraphics.Arrow"]
+            ["com.apple.coregraphics.Arrow", "com.apple.cursor.0", "com.apple.cursor.1", "com.apple.cursor.5"]
         case .iBeam:
             ["com.apple.coregraphics.IBeam", "com.apple.coregraphics.IBeamXOR"]
         case .pointingHand:

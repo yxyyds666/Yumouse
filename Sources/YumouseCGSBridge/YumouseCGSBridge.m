@@ -22,10 +22,10 @@ extern CGError CGSRegisterCursorWithImages(
 );
 extern CGError CoreCursorUnregisterAll(CGSConnectionID cid);
 extern CGError CoreCursorSet(CGSConnectionID cid, CGSCursorID cursorID);
+extern char *CGSCursorNameForSystemCursor(CGSCursorID cursorID);
 extern CGError CGSGetRegisteredCursorDataSize(CGSConnectionID cid, char *cursorName, size_t *size);
 extern CGError CGSCopyRegisteredCursorImages(CGSConnectionID cid, char *cursorName, CGSize *imageSize, CGPoint *hotSpot, NSUInteger *frameCount, CGFloat *frameDuration, CFArrayRef *imageArray);
 extern CGError CGSRemoveRegisteredCursor(CGSConnectionID cid, char *cursorName, bool unknownFlag);
-extern char *CGSCursorNameForSystemCursor(CGSCursorID cursor);
 
 static NSString *YumouseBackupIdentifier(NSString *identifier) {
     return [@"com.alexzielenski.mousecape." stringByAppendingString:identifier];
@@ -35,31 +35,6 @@ static BOOL YumouseIsCursorRegistered(CGSConnectionID connection, NSString *iden
     size_t size = 0;
     CGError error = CGSGetRegisteredCursorDataSize(connection, (char *)identifier.UTF8String, &size);
     return error == kCGErrorSuccess && size > 0;
-}
-
-static NSArray<NSString *> *YumouseAliasesForIdentifier(NSString *identifier) {
-    NSMutableArray<NSString *> *aliases = [NSMutableArray arrayWithObject:identifier];
-    BOOL needsDynamicAliases = [identifier isEqualToString:@"com.apple.coregraphics.Arrow"] || [identifier isEqualToString:@"com.apple.coregraphics.IBeam"];
-    if (!needsDynamicAliases) {
-        return aliases;
-    }
-
-    for (CGSCursorID cursor = 0; cursor <= 127; cursor++) {
-        char *cursorName = CGSCursorNameForSystemCursor(cursor);
-        if (cursorName == NULL) {
-            continue;
-        }
-        NSString *alias = [NSString stringWithUTF8String:cursorName];
-        if (!alias.length || [aliases containsObject:alias]) {
-            continue;
-        }
-        BOOL matchesArrow = [identifier isEqualToString:@"com.apple.coregraphics.Arrow"] && [alias rangeOfString:@"arrow" options:NSCaseInsensitiveSearch].location != NSNotFound;
-        BOOL matchesIBeam = [identifier isEqualToString:@"com.apple.coregraphics.IBeam"] && ([alias rangeOfString:@"ibeam" options:NSCaseInsensitiveSearch].location != NSNotFound || [alias rangeOfString:@"i-beam" options:NSCaseInsensitiveSearch].location != NSNotFound);
-        if (matchesArrow || matchesIBeam) {
-            [aliases addObject:alias];
-        }
-    }
-    return aliases;
 }
 
 static int YumouseRegisterCursor(NSString *identifier, CGSize size, CGPoint hotspot, NSUInteger frameCount, CGFloat frameDuration, CFArrayRef images) {
@@ -74,7 +49,7 @@ static int YumouseRegisterCursor(NSString *identifier, CGSize size, CGPoint hots
         size,
         hotspot,
         &seed,
-        CGRectMake(hotspot.x, hotspot.y, size.width, size.height),
+        CGRectMake(0, 0, size.width, size.height),
         frameDuration,
         0
     );
@@ -110,6 +85,42 @@ static int YumouseRestoreMousecapeBackup(CGSConnectionID connection, NSString *i
     return 0;
 }
 
+static int YumouseRemoveCursor(CGSConnectionID connection, NSString *identifier) {
+    CGSRemoveRegisteredCursor(connection, (char *)identifier.UTF8String, false);
+    CGSRemoveRegisteredCursor(connection, (char *)identifier.UTF8String, true);
+    return 0;
+}
+
+static int YumouseRegisterArrowFromSystemSlot(CGSConnectionID connection) {
+    CGSize size = CGSizeZero;
+    CGPoint hotspot = CGPointZero;
+    NSUInteger frameCount = 0;
+    CGFloat frameDuration = 1.0;
+    CFArrayRef images = NULL;
+    CGError copyError = CGSCopyRegisteredCursorImages(connection, "com.apple.cursor.24", &size, &hotspot, &frameCount, &frameDuration, &images);
+    if (copyError != kCGErrorSuccess || images == NULL || CFArrayGetCount(images) == 0) {
+        if (images != NULL) {
+            CFRelease(images);
+        }
+        return copyError == kCGErrorSuccess ? -3 : (int)copyError;
+    }
+
+    NSArray<NSString *> *arrowIdentifiers = @[
+        @"com.apple.coregraphics.Arrow",
+        @"com.apple.coregraphics.ArrowS",
+        @"com.apple.coregraphics.ArrowCtx"
+    ];
+    for (NSString *identifier in arrowIdentifiers) {
+        int error = YumouseRegisterCursor(identifier, size, hotspot, frameCount, frameDuration, images);
+        if (error != 0) {
+            CFRelease(images);
+            return error;
+        }
+    }
+    CFRelease(images);
+    return 0;
+}
+
 int YumouseCGSApplyCursor(
     const char *identifier,
     double width,
@@ -134,11 +145,53 @@ int YumouseCGSApplyCursor(
         CGSizeMake(width, height),
         CGPointMake(hotspotX, hotspotY),
         &seed,
-        CGRectMake(hotspotX, hotspotY, width, height),
+        CGRectMake(0, 0, width, height),
         (CGFloat)frameDuration,
         0
     );
     return (int)error;
+}
+
+int YumouseCGSSetCursorWithID(int cursorID) {
+    return (int)CoreCursorSet(CGSMainConnectionID(), cursorID);
+}
+
+CFArrayRef YumouseCGSCursorAliasesForIdentifier(const char *identifier) {
+    if (identifier == NULL) {
+        return CFBridgingRetain(@[]);
+    }
+
+    NSString *baseIdentifier = [NSString stringWithUTF8String:identifier];
+    if (!baseIdentifier.length) {
+        return CFBridgingRetain(@[]);
+    }
+
+    NSMutableArray<NSString *> *aliases = [NSMutableArray arrayWithObject:baseIdentifier];
+    BOOL needsArrowAliases = [baseIdentifier isEqualToString:@"com.apple.coregraphics.Arrow"];
+    BOOL needsIBeamAliases = [baseIdentifier isEqualToString:@"com.apple.coregraphics.IBeam"];
+    if (!needsArrowAliases && !needsIBeamAliases) {
+        return CFBridgingRetain(aliases);
+    }
+
+    for (CGSCursorID cursorID = 0; cursorID <= 127; cursorID++) {
+        char *cursorName = CGSCursorNameForSystemCursor(cursorID);
+        if (cursorName == NULL) {
+            continue;
+        }
+
+        NSString *alias = [NSString stringWithUTF8String:cursorName];
+        if (!alias.length || [aliases containsObject:alias]) {
+            continue;
+        }
+
+        BOOL matchesArrow = needsArrowAliases && [alias rangeOfString:@"arrow" options:NSCaseInsensitiveSearch].location != NSNotFound;
+        BOOL matchesIBeam = needsIBeamAliases && ([alias rangeOfString:@"ibeam" options:NSCaseInsensitiveSearch].location != NSNotFound || [alias rangeOfString:@"i-beam" options:NSCaseInsensitiveSearch].location != NSNotFound);
+        if (matchesArrow || matchesIBeam) {
+            [aliases addObject:alias];
+        }
+    }
+
+    return CFBridgingRetain(aliases);
 }
 
 int YumouseCGSRestoreDefaults(void) {
@@ -156,12 +209,8 @@ int YumouseCGSRestoreDefaults(void) {
     ];
 
     for (NSString *identifier in defaultCursors) {
-        for (NSString *alias in YumouseAliasesForIdentifier(identifier)) {
-            int backupError = YumouseRestoreMousecapeBackup(connection, alias);
-            if (backupError != 0) {
-                return backupError;
-            }
-        }
+        YumouseRemoveCursor(connection, YumouseBackupIdentifier(identifier));
+        YumouseRemoveCursor(connection, identifier);
     }
 
     CGError error = CoreCursorUnregisterAll(connection);
@@ -170,6 +219,10 @@ int YumouseCGSRestoreDefaults(void) {
     }
     for (int cursor = 0; cursor < 45; cursor++) {
         CoreCursorSet(connection, cursor);
+    }
+    int arrowError = YumouseRegisterArrowFromSystemSlot(connection);
+    if (arrowError != 0) {
+        return arrowError;
     }
     return 0;
 }

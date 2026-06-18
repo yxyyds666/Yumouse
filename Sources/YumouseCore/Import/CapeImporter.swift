@@ -13,7 +13,18 @@ public struct CapeImporter: Sendable {
             return ImportResult(cursorSet: nil, errors: [.unsupportedFileType(url.pathExtension)])
         }
 
-        guard let dictionary = NSDictionary(contentsOf: url) as? [String: Any] else {
+        let data: Data
+        let capeDocument: CapeDocument
+        do {
+            data = try Data(contentsOf: url)
+            capeDocument = try CapeDocument(propertyListData: data)
+        } catch let error as ImportError {
+            return ImportResult(cursorSet: nil, errors: [error])
+        } catch {
+            return ImportResult(cursorSet: nil, errors: [.invalidCape(error.localizedDescription)])
+        }
+
+        guard let dictionary = (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any] else {
             return ImportResult(cursorSet: nil, errors: [.invalidCape("Unable to read cape plist")])
         }
 
@@ -24,8 +35,8 @@ public struct CapeImporter: Sendable {
 
         do {
             let decoded = try decodeCursors(from: dictionary, assetBase: assetBase)
-            let cursorSet = CursorSet(id: id, name: name, author: author, source: .cape(originalPath: url.path), cursors: decoded.cursors)
-            return ImportResult(cursorSet: cursorSet, warnings: decoded.warnings)
+            let cursorSet = CursorSet(id: id, name: name, author: author, source: .cape(originalPath: url.path), cursors: decoded.cursors, capePath: "cape.plist")
+            return ImportResult(cursorSet: cursorSet, capeDocument: capeDocument, warnings: decoded.warnings)
         } catch let error as ImportError {
             return ImportResult(cursorSet: nil, errors: [error])
         } catch {

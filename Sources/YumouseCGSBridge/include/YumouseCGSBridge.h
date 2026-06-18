@@ -15,3 +15,5 @@ int YumouseCGSApplyCursor(
 );
 
 int YumouseCGSRestoreDefaults(void);
+
+CFArrayRef YumouseCGSCursorAliasesForIdentifier(const char *identifier);

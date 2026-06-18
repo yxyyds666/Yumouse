@@ -3,7 +3,7 @@ import XCTest
 
 final class SystemCursorIdentifierMapperTests: XCTestCase {
     func testMapsSystemRolesToAppleCursorIdentifiers() {
-        XCTAssertEqual(SystemCursorIdentifierMapper.identifiers(for: .arrow), ["com.apple.coregraphics.Arrow"])
+        XCTAssertEqual(SystemCursorIdentifierMapper.identifiers(for: .arrow), ["com.apple.coregraphics.Arrow", "com.apple.cursor.0", "com.apple.cursor.1", "com.apple.cursor.5"])
         XCTAssertEqual(SystemCursorIdentifierMapper.identifiers(for: .iBeam), ["com.apple.coregraphics.IBeam", "com.apple.coregraphics.IBeamXOR"])
         XCTAssertEqual(SystemCursorIdentifierMapper.identifiers(for: .pointingHand), ["com.apple.cursor.2", "com.apple.cursor.13"])
         XCTAssertEqual(SystemCursorIdentifierMapper.identifiers(for: .resizeLeftRight), ["com.apple.cursor.19", "com.apple.cursor.28"])

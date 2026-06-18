@@ -2,6 +2,7 @@ import Foundation
 
 public struct ImportResult: Equatable, Sendable {
     public var cursorSet: CursorSet?
+    public var capeDocument: CapeDocument?
     public var warnings: [ImportWarning]
     public var errors: [ImportError]
 
@@ -9,8 +10,9 @@ public struct ImportResult: Equatable, Sendable {
         cursorSet != nil && errors.isEmpty
     }
 
-    public init(cursorSet: CursorSet?, warnings: [ImportWarning] = [], errors: [ImportError] = []) {
+    public init(cursorSet: CursorSet?, capeDocument: CapeDocument? = nil, warnings: [ImportWarning] = [], errors: [ImportError] = []) {
         self.cursorSet = cursorSet
+        self.capeDocument = capeDocument
         self.warnings = warnings
         self.errors = errors
     }
@@ -27,4 +29,19 @@ public enum ImportError: Error, Equatable, Sendable {
     case unsupportedFileType(String)
     case invalidCape(String)
     case invalidWindowsCursor(String)
+}
+
+extension ImportError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .fileNotFound(let path):
+            "文件未找到：\(path)"
+        case .unsupportedFileType(let ext):
+            "不支持的文件类型：\(ext)"
+        case .invalidCape(let reason):
+            "无效的 Cape 文件：\(reason)"
+        case .invalidWindowsCursor(let reason):
+            "无效的 Windows 鼠标文件：\(reason)"
+        }
+    }
 }

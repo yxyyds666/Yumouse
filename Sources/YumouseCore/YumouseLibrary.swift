@@ -34,8 +34,11 @@ public struct YumouseLibrary: Sendable {
     @discardableResult
     public func importCape(at url: URL) throws -> ImportResult {
         let result = CapeImporter().importCape(at: url, assetRootDirectory: store.cursorSetsDirectory)
-        if let cursorSet = result.cursorSet, result.errors.isEmpty {
-            try store.save(cursorSet)
+        if var cursorSet = result.cursorSet, result.errors.isEmpty {
+            if result.capeDocument != nil {
+                cursorSet.capePath = "cape.plist"
+            }
+            try store.save(cursorSet, capeDocument: result.capeDocument)
         }
         return result
     }
@@ -43,15 +46,29 @@ public struct YumouseLibrary: Sendable {
     @discardableResult
     public func importWindowsCursorTheme(at url: URL) throws -> ImportResult {
         let result = WindowsCursorImporter().importCursorTheme(at: url, assetRootDirectory: store.cursorSetsDirectory)
-        if let cursorSet = result.cursorSet, result.errors.isEmpty {
-            try store.save(cursorSet)
+        if var cursorSet = result.cursorSet, result.errors.isEmpty {
+            if result.capeDocument != nil {
+                cursorSet.capePath = "cape.plist"
+            }
+            try store.save(cursorSet, capeDocument: result.capeDocument)
         }
         return result
     }
 
     public func apply(_ cursorSet: CursorSet) async throws {
-        let payload = try HelperPayload(cursorSet: cursorSet, assetDirectory: store.assetDirectory(for: cursorSet))
-        try await helperClient.apply(payload)
+        if let capeURL = store.capeURL(for: cursorSet) {
+            try await helperClient.applyCape(at: capeURL)
+        } else {
+            let payload = try HelperPayload(cursorSet: cursorSet, assetDirectory: store.assetDirectory(for: cursorSet))
+            try await helperClient.apply(payload)
+        }
+    }
+
+    public func exportCape(_ cursorSet: CursorSet, to destination: URL) throws {
+        guard let capeURL = store.capeURL(for: cursorSet) else {
+            throw ImportError.invalidCape("Cursor set does not include a canonical cape file")
+        }
+        try FileManager.default.copyItem(at: capeURL, to: destination)
     }
 
     public func restoreDefaults() async throws {

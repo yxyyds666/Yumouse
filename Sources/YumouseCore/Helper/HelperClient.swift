@@ -39,6 +39,7 @@ public struct HelperCursorPayload: Codable, Equatable, Sendable {
 }
 
 public protocol HelperClient: Sendable {
+    func applyCape(at url: URL) async throws
     func apply(_ payload: HelperPayload) async throws
     func restoreDefaults() async throws
 }
@@ -62,6 +63,10 @@ public struct ProcessHelperClient: HelperClient {
 
     public init(executableURL: URL) {
         self.executableURL = executableURL
+    }
+
+    public func applyCape(at url: URL) async throws {
+        try run(command: "apply-cape", arguments: [url.path])
     }
 
     public func apply(_ payload: HelperPayload) async throws {
@@ -95,6 +100,7 @@ public struct ProcessHelperClient: HelperClient {
 
         let outputData = pipe.fileHandleForReading.readDataToEndOfFile()
         let output = String(data: outputData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        print("[helper] \(output)")
         guard process.terminationStatus == 0 else {
             throw HelperExecutionError.failed(command: command, status: process.terminationStatus, output: output)
         }
@@ -103,6 +109,7 @@ public struct ProcessHelperClient: HelperClient {
 
 public actor MockHelperClient: HelperClient {
     public enum Event: Equatable, Sendable {
+        case applyCape(String)
         case apply(String)
         case restore
     }
@@ -110,6 +117,10 @@ public actor MockHelperClient: HelperClient {
     public private(set) var events: [Event] = []
 
     public init() {}
+
+    public func applyCape(at url: URL) async throws {
+        events.append(.applyCape(url.path))
+    }
 
     public func apply(_ payload: HelperPayload) async throws {
         events.append(.apply(payload.cursorSetName))
