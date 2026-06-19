@@ -39,6 +39,19 @@ final class CursorSetStoreTests: XCTestCase {
         XCTAssertThrowsError(try store.load(id: cursorSet.id))
     }
 
+    func testSaveWritesCanonicalCapeDocumentWhenPresent() throws {
+        let root = temporaryDirectory()
+        let store = CursorSetStore(rootDirectory: root)
+        let cursorSet = CursorSet(name: "Cape", source: .yumouse, cursors: [:], capePath: "cape.plist")
+        let cape = CapeDocument(name: "Cape", cursors: [:])
+
+        try store.save(cursorSet, capeDocument: cape)
+
+        let directory = root.appendingPathComponent("CursorSets").appendingPathComponent(cursorSet.id.uuidString)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent("metadata.json").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent("cape.plist").path))
+    }
+
     private func temporaryDirectory() -> URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("YumouseTests")

@@ -24,29 +24,29 @@ final class HelperClientTests: XCTestCase {
         XCTAssertEqual(payload.cursors.map(\.role), [.arrow])
     }
 
-    func testMockHelperClientRecordsApplyAndRestore() async throws {
+    func testMockHelperClientRecordsCapeApplyPath() async throws {
         let client = MockHelperClient()
-        let payload = HelperPayload(cursorSetName: "Mock", cursors: [])
+        let capeURL = URL(fileURLWithPath: "/tmp/example.cape")
 
-        try await client.apply(payload)
+        try await client.applyCape(at: capeURL)
         try await client.restoreDefaults()
 
         let events = await client.events
-        XCTAssertEqual(events, [.apply("Mock"), .restore])
+        XCTAssertEqual(events, [.applyCape(capeURL.path), .restore])
     }
 
     func testProcessHelperClientReportsFailingHelperStatus() async throws {
         let client = ProcessHelperClient(executableURL: URL(fileURLWithPath: "/usr/bin/false"))
-        let payload = HelperPayload(cursorSetName: "Fail", cursors: [])
+        let capeURL = URL(fileURLWithPath: "/tmp/fail.cape")
 
         do {
-            try await client.apply(payload)
+            try await client.applyCape(at: capeURL)
             XCTFail("Expected helper failure")
         } catch let error as HelperExecutionError {
             guard case .failed(let command, let status, _) = error else {
                 return XCTFail("Expected failed helper error, got \(error)")
             }
-            XCTAssertEqual(command, "apply")
+            XCTAssertEqual(command, "apply-cape")
             XCTAssertNotEqual(status, 0)
         }
     }

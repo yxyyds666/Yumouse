@@ -6,19 +6,25 @@ public struct CursorSet: Codable, Identifiable, Equatable, Hashable, Sendable {
     public var author: String?
     public var source: CursorSetSource
     public var cursors: [SystemCursorRole: CursorAsset]
+    public var capePath: String?
+    public var xmsPath: String?
 
     public init(
         id: UUID = UUID(),
         name: String,
         author: String? = nil,
         source: CursorSetSource,
-        cursors: [SystemCursorRole: CursorAsset]
+        cursors: [SystemCursorRole: CursorAsset],
+        capePath: String? = nil,
+        xmsPath: String? = nil
     ) {
         self.id = id
         self.name = name
         self.author = author
         self.source = source
         self.cursors = cursors
+        self.capePath = capePath
+        self.xmsPath = xmsPath
     }
 }
 

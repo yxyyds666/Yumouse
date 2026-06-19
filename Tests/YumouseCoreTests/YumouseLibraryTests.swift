@@ -64,14 +64,16 @@ final class YumouseLibraryTests: XCTestCase {
     func testApplyUsesHelperClient() async throws {
         let root = temporaryDirectory()
         let helper = MockHelperClient()
-        let library = YumouseLibrary(store: CursorSetStore(rootDirectory: root), helperClient: helper)
-        let cursorSet = CursorSet(name: "Apply Me", source: .yumouse, cursors: [:])
-        try library.save(cursorSet)
+        let store = CursorSetStore(rootDirectory: root)
+        let library = YumouseLibrary(store: store, helperClient: helper)
+        let cursorSet = CursorSet(name: "Apply Me", source: .yumouse, cursors: [:], capePath: "cape.plist")
+        try store.save(cursorSet, capeDocument: CapeDocument(name: "Apply Me", cursors: [:]))
 
         try await library.apply(cursorSet)
 
         let events = await helper.events
-        XCTAssertEqual(events, [.apply("Apply Me")])
+        let expectedCapePath = root.appendingPathComponent("CursorSets").appendingPathComponent(cursorSet.id.uuidString).appendingPathComponent("cape.plist").path
+        XCTAssertEqual(events, [.applyCape(expectedCapePath)])
     }
 
     func testDeleteRemovesSavedCursorSet() throws {
@@ -83,6 +85,22 @@ final class YumouseLibraryTests: XCTestCase {
         try library.delete(cursorSet)
 
         XCTAssertTrue(try library.listCursorSets().isEmpty)
+    }
+
+    func testExportCapeCopiesStoredCapeFile() throws {
+        let root = temporaryDirectory()
+        let store = CursorSetStore(rootDirectory: root)
+        let helper = MockHelperClient()
+        let library = YumouseLibrary(store: store, helperClient: helper)
+        let cursorSet = CursorSet(name: "Export", source: .yumouse, cursors: [:], capePath: "cape.plist")
+        let cape = CapeDocument(name: "Export", cursors: [:])
+        try store.save(cursorSet, capeDocument: cape)
+        let destination = root.appendingPathComponent("Export.cape")
+
+        try library.exportCape(cursorSet, to: destination)
+
+        let exported = try CapeDocument(propertyListData: Data(contentsOf: destination))
+        XCTAssertEqual(exported.name, "Export")
     }
 
     func testFrameURLResolvesRelativeFramePathInsideStoredCursorSetDirectory() {

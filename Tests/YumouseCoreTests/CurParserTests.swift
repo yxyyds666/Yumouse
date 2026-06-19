@@ -27,6 +27,10 @@ final class CurParserTests: XCTestCase {
 
 enum CurFixture {
     static func make32BitCur(width: UInt8, height: UInt8, hotspotX: UInt16, hotspotY: UInt16) -> Data {
+        make32BitCur(width: width, height: height, hotspotX: hotspotX, hotspotY: hotspotY, bgra: [0x00, 0x00, 0xFF, 0xFF])
+    }
+
+    static func make32BitCur(width: UInt8, height: UInt8, hotspotX: UInt16, hotspotY: UInt16, bgra: [UInt8]) -> Data {
         var data = Data()
         data.appendUInt16LE(0)
         data.appendUInt16LE(2)
@@ -63,7 +67,7 @@ enum CurFixture {
 
         for _ in 0..<actualHeight {
             for _ in 0..<actualWidth {
-                data.append(contentsOf: [0x00, 0x00, 0xFF, 0xFF])
+                data.append(contentsOf: bgra)
             }
         }
 
